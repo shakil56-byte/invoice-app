@@ -1,434 +1,414 @@
 import streamlit as st
-import json
-import os
+import json, os
 from datetime import date
 
-# ─── Page Config ───────────────────────────────────────────────────────────────
 st.set_page_config(
-    page_title="ঢাকার মিল্কি আইসবার",
+    page_title="ঢাকার মিল্কী আইস বার",
     page_icon="🍦",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 
-# ─── Credential Store ──────────────────────────────────────────────────────────
+# ── Credentials ─────────────────────────────────────────────────────────────
 CRED_FILE = "credentials.json"
-
 DEFAULT_CREDS = {
-    "admin": {"password": "Newaz56", "role": "admin"},
+    "admin":  {"password": "Newaz56",  "role": "admin"},
     "viewer": {"password": "milky123", "role": "viewer"},
 }
-
 def load_creds():
     if os.path.exists(CRED_FILE):
-        with open(CRED_FILE, "r") as f:
-            return json.load(f)
+        with open(CRED_FILE) as f: return json.load(f)
     return DEFAULT_CREDS.copy()
+def save_creds(c):
+    with open(CRED_FILE,"w") as f: json.dump(c,f)
 
-def save_creds(creds):
-    with open(CRED_FILE, "w") as f:
-        json.dump(creds, f)
+# ── Bengali helpers ──────────────────────────────────────────────────────────
+_TBN = str.maketrans("0123456789.","০১২৩৪৫৬৭৮৯.")
+_TEN = str.maketrans("০১২৩৪৫৬৭৮৯","0123456789")
+def bn(v):
+    return (str(int(v)) if v==int(v) else f"{v:.2f}").translate(_TBN)
+def en(t):
+    try: return float(str(t).translate(_TEN).strip() or "0")
+    except: return 0.0
 
-# ─── Session State Init ────────────────────────────────────────────────────────
-if "logged_in" not in st.session_state:
-    st.session_state.logged_in = False
-if "role" not in st.session_state:
-    st.session_state.role = None
-if "username" not in st.session_state:
-    st.session_state.username = None
+# ── Date format: DD/Mon/YYYY in Bengali ─────────────────────────────────────
+BN_MONTHS = ["জান","ফেব","মার","এপ্র","মে","জুন",
+             "জুল","আগ","সেপ","অক্ট","নভ","ডিস"]
+_DN = str.maketrans("0123456789","০১২৩৪৫৬৭৮৯")
+def fmt_date(d):
+    dd  = str(d.day).zfill(2).translate(_DN)
+    mon = BN_MONTHS[d.month - 1]
+    yr  = str(d.year).translate(_DN)
+    return f"{dd}/{mon}/{yr}"
 
-# ─── Custom CSS ────────────────────────────────────────────────────────────────
+# ── Session init ─────────────────────────────────────────────────────────────
+for k,v in [("logged_in",False),("role",None),("username",None)]:
+    if k not in st.session_state: st.session_state[k]=v
+
+# ── Items ────────────────────────────────────────────────────────────────────
+ITEMS = [
+    "বড় কাপ","ছোট কাপ","বড় চকবার","কোন","বড় চকবার",
+    "মিনি চকবার","মালাই বার","অরেঞ্জ/লেমন","স্ট্রবেরী তেঁতুল",
+    "কোকোনাট বড়","কোকোনাট ছোট","কুলফি",
+    "২৫০ মি.লি ভ্যানিলা/চকলেট","১/২ লি. ভ্যানিলা/চকলেট","১ লি. ভ্যানিলা/চকলেট",
+]
+
+def ik(k, d="০"):
+    if k not in st.session_state: st.session_state[k]=d
+def ti(col,key,ro,ph="০"):
+    ik(key,ph)
+    with col: st.text_input("_",key=key,disabled=ro,label_visibility="collapsed")
+
+# ── CSS (screen + print) ─────────────────────────────────────────────────────
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap');
+*,*::before,*::after{font-family:'Noto Sans Bengali',sans-serif!important}
+:root{--g:#1a6b3a;--gld:#c8860a;--bd:#4caf80}
 
-:root {
-    --green:  #1a6b3a;
-    --green2: #2d8a52;
-    --header-bg: #1a6b3a;
-    --row-odd:  #ffffff;
-    --row-even: #f0f7f3;
-    --border:   #4caf80;
-    --input-focus: #d4edda;
-    --red-light: #ffeaea;
-    --gold: #c8860a;
+/* screen elements */
+.ttl{background:var(--g);color:#fff;padding:12px 20px 7px;border-radius:8px 8px 0 0;
+     font-family:'Noto Serif Bengali',serif!important;font-size:22px;font-weight:700;
+     text-align:center;margin-bottom:0}
+.sub{background:#e8f5ee;border:2px solid var(--bd);border-top:none;padding:5px 16px;
+     font-size:13px;color:#2d5a3d;text-align:center;border-radius:0 0 6px 6px;margin-bottom:12px}
+.hdr{background:var(--g);color:#fff;padding:5px 3px;border-radius:4px;
+     font-weight:700;font-size:12px;text-align:center;margin-bottom:3px}
+.hdro{background:var(--gld);color:#fff;padding:5px 3px;border-radius:4px;
+      font-weight:700;font-size:12px;text-align:center;margin-bottom:3px}
+.ro{background:#e8f5ee;border:1px solid #b2d8c0;border-radius:4px;padding:5px 3px;
+    text-align:center;font-weight:700;color:var(--g);font-size:14px;
+    min-height:37px;display:flex;align-items:center;justify-content:center}
+.rog{background:#fff8e1;border:1px solid #ffc107;border-radius:4px;padding:5px 3px;
+     text-align:center;font-weight:700;color:var(--gld);font-size:14px;
+     min-height:37px;display:flex;align-items:center;justify-content:center}
+.smr{background:var(--g);color:#fff;border-radius:4px;padding:5px 3px;
+     text-align:center;font-weight:700;font-size:13px;
+     min-height:36px;display:flex;align-items:center;justify-content:center}
+.smro{background:var(--gld);color:#fff;border-radius:4px;padding:5px 3px;
+      text-align:center;font-weight:700;font-size:13px;
+      min-height:36px;display:flex;align-items:center;justify-content:center}
+.itnm{padding:8px 3px;font-weight:600;color:#1a4a2e;font-size:13px;line-height:1.4}
+.nidx{text-align:center;padding:9px 0;color:#777;font-size:12px}
+.sline{display:flex;justify-content:space-between;padding:7px 10px;border-bottom:1px dashed #b2d8c0}
+.stTextInput>div>div>input{background:#f9fffe!important;border:1px solid #b2d8c0!important;
+  border-radius:4px!important;text-align:center!important;font-size:14px!important;padding:6px 4px!important}
+.stTextInput>div>div>input:focus{background:#d4edda!important;border-color:var(--g)!important}
+div[data-testid="stTextInput"] label{display:none!important}
+.vbg{background:#fff3cd;border:1px solid #ffc107;color:#856404;
+     padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+
+/* ── PRINT STYLES ── */
+@media print {
+  /* hide everything that is NOT the print area */
+  body > * { display: none !important; }
+  #print-area, #print-area * { display: revert !important; visibility: visible !important; }
+  #print-area { display: block !important; position: fixed; top:0; left:0;
+                width:210mm; min-height:297mm; margin:0; padding:8mm 10mm;
+                background:#fff; color:#000; font-size:9pt;
+                font-family:'Noto Sans Bengali',sans-serif; }
+
+  @page { size: A4 portrait; margin: 8mm 10mm; }
+
+  /* print table */
+  #print-area table { width:100%; border-collapse:collapse; }
+  #print-area th { background:#1a6b3a!important; color:#fff!important; -webkit-print-color-adjust:exact;
+                   print-color-adjust:exact; font-size:8pt; padding:3px 4px; text-align:center;
+                   border:1px solid #ccc; }
+  #print-area td { font-size:8.5pt; padding:3px 4px; border:1px solid #ddd; text-align:center; }
+  #print-area td.left { text-align:left; }
+  #print-area .sum-row td { background:#1a6b3a!important; color:#fff!important;
+                             -webkit-print-color-adjust:exact; print-color-adjust:exact;
+                             font-weight:700; font-size:8.5pt; }
+  #print-area .gold-row td { background:#c8860a!important; color:#fff!important;
+                              -webkit-print-color-adjust:exact; print-color-adjust:exact;
+                              font-weight:700; }
+  #print-area .alt-row td { background:#f0f7f3!important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+
+  /* print header */
+  #print-area .ph { text-align:center; margin-bottom:6px; }
+  #print-area .ph-title { font-family:'Noto Serif Bengali',sans-serif; font-size:16pt;
+                           font-weight:700; color:#1a6b3a; }
+  #print-area .ph-addr  { font-size:9pt; color:#444; }
+  #print-area .ph-meta  { display:flex; justify-content:space-between;
+                           font-size:9pt; margin:5px 0 8px; border-bottom:2px solid #1a6b3a; padding-bottom:4px; }
+
+  /* summary + damage side by side */
+  #print-area .bottom-wrap { display:flex; gap:10mm; margin-top:6mm; }
+  #print-area .dmg-box, #print-area .sum-box { flex:1; }
+  #print-area .box-title { background:#c8860a!important; color:#fff!important;
+                            -webkit-print-color-adjust:exact; print-color-adjust:exact;
+                            font-weight:700; font-size:9pt; padding:3px 6px;
+                            border-radius:3px; margin-bottom:4px; text-align:center; }
+  #print-area .sum-box .box-title { background:#1a6b3a!important; }
+  #print-area .srow { display:flex; justify-content:space-between;
+                      padding:4px 6px; border-bottom:1px dashed #ccc; font-size:9pt; }
+  #print-area .srow.bold { font-weight:800; font-size:10pt; background:#f0fff4; }
+  #print-area .red  { color:#c0392b; }
+  #print-area .grn  { color:#1a6b3a; }
+  #print-area .gld  { color:#c8860a; }
 }
 
-html, body, [class*="css"] {
-    font-family: 'Noto Sans Bengali', sans-serif !important;
+/* print button */
+.print-btn {
+  background: #1a6b3a; color: white; border: none;
+  padding: 8px 18px; border-radius: 6px; cursor: pointer;
+  font-family: 'Noto Sans Bengali', sans-serif; font-size: 14px;
+  font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
 }
-
-.main-title {
-    background: var(--header-bg);
-    color: white;
-    padding: 14px 24px 10px;
-    border-radius: 8px 8px 0 0;
-    font-family: 'Noto Serif Bengali', serif;
-    font-size: 22px;
-    font-weight: 700;
-    text-align: center;
-    letter-spacing: 1px;
-    margin-bottom: 0;
-}
-
-.sub-header {
-    background: #e8f5ee;
-    border: 2px solid var(--border);
-    border-top: none;
-    padding: 6px 16px;
-    font-size: 13px;
-    color: #2d5a3d;
-    text-align: center;
-    border-radius: 0 0 6px 6px;
-    margin-bottom: 18px;
-}
-
-/* Table header row */
-.th-row {
-    background: var(--green) !important;
-    color: white !important;
-    font-weight: 700;
-    font-size: 13px;
-    text-align: center;
-}
-
-/* Number inputs styling */
-input[type="number"] {
-    font-family: 'Noto Sans Bengali', sans-serif !important;
-    text-align: center !important;
-}
-
-/* Summary box */
-.summary-box {
-    background: linear-gradient(135deg, #e8f5ee 0%, #d4edda 100%);
-    border: 2px solid var(--green);
-    border-radius: 8px;
-    padding: 16px;
-    margin-top: 10px;
-}
-
-.summary-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 6px 10px;
-    border-bottom: 1px dashed #b2d8c0;
-    font-size: 15px;
-}
-
-.summary-label { color: #1a4a2e; font-weight: 600; }
-.summary-value { color: #1a6b3a; font-weight: 700; font-size: 16px; }
-.summary-net   { color: #c8860a; font-weight: 700; font-size: 18px; }
-
-.login-box {
-    max-width: 400px;
-    margin: 60px auto;
-    background: white;
-    border: 2px solid var(--green);
-    border-radius: 12px;
-    padding: 36px 32px;
-    box-shadow: 0 8px 32px rgba(26,107,58,0.12);
-}
-
-.logout-btn > button {
-    background: #dc3545 !important;
-    color: white !important;
-    border: none !important;
-    font-size: 13px !important;
-}
-
-.stNumberInput > div > div > input {
-    background: #f9fffe;
-    border: 1px solid #b2d8c0;
-    border-radius: 4px;
-    text-align: center;
-}
-
-.stNumberInput > div > div > input:focus {
-    background: var(--input-focus);
-    border-color: var(--green);
-}
-
-/* Readonly styling */
-.readonly-val {
-    background: #e8f5ee;
-    border: 1px solid #b2d8c0;
-    border-radius: 4px;
-    padding: 6px 10px;
-    text-align: center;
-    font-weight: 600;
-    color: var(--green);
-    font-size: 15px;
-    min-height: 38px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.section-header {
-    background: var(--green);
-    color: white;
-    padding: 5px 12px;
-    border-radius: 4px;
-    font-weight: 700;
-    font-size: 13px;
-    text-align: center;
-    margin-bottom: 4px;
-}
-
-.damage-section {
-    background: linear-gradient(135deg, #fff8f0, #ffeedd);
-    border: 2px solid #e8a020;
-    border-radius: 8px;
-    padding: 12px;
-}
-
-.damage-header {
-    background: #c8860a;
-    color: white;
-    padding: 5px 12px;
-    border-radius: 4px;
-    font-weight: 700;
-    font-size: 13px;
-    text-align: center;
-    margin-bottom: 8px;
-}
-
-.grand-total-box {
-    background: linear-gradient(135deg, #1a6b3a, #2d8a52);
-    color: white;
-    border-radius: 8px;
-    padding: 16px;
-    text-align: center;
-    font-size: 20px;
-    font-weight: 700;
-    margin-top: 10px;
-    box-shadow: 0 4px 16px rgba(26,107,58,0.3);
-}
-
-.viewer-badge {
-    background: #fff3cd;
-    border: 1px solid #ffc107;
-    color: #856404;
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-}
+.print-btn:hover { background: #2d8a52; }
 </style>
 """, unsafe_allow_html=True)
 
-# ─── Login Page ────────────────────────────────────────────────────────────────
+# ── Login ─────────────────────────────────────────────────────────────────────
 def show_login():
     st.markdown("""
-    <div style='text-align:center; margin-top:30px;'>
-        <div style='font-size:48px;'>🍦</div>
-        <h2 style='color:#1a6b3a; font-family:Noto Serif Bengali,serif;'>ঢাকার মিল্কি আইসবার</h2>
-        <p style='color:#666;'>হাজী রওশন আলী পাড়া, চকরিয়া, কক্সবাজার</p>
-    </div>
-    """, unsafe_allow_html=True)
+    <div style='text-align:center;margin-top:28px;'>
+        <div style='font-size:52px;'>🍦</div>
+        <h2 style='color:#1a6b3a;font-family:Noto Serif Bengali,serif;'>ঢাকার মিল্কী আইস বার</h2>
+        <p style='color:#555;'>হাজী রওশন আলী পাড়া, চকরিয়া, কক্সবাজার</p>
+    </div>""", unsafe_allow_html=True)
+    _, m, _ = st.columns([1,1.1,1])
+    with m:
+        st.markdown("### 🔐 লগইন করুন")
+        u = st.text_input("ইউজারনেম", placeholder="admin")
+        p = st.text_input("পাসওয়ার্ড", type="password")
+        if st.button("লগইন", use_container_width=True, type="primary"):
+            creds = load_creds()
+            if u in creds and creds[u]["password"] == p:
+                st.session_state.logged_in = True
+                st.session_state.role = creds[u]["role"]
+                st.session_state.username = u
+                st.rerun()
+            else:
+                st.error("❌ ভুল ইউজারনেম বা পাসওয়ার্ড!")
+        st.markdown("<div style='font-size:11px;color:#aaa;text-align:center;margin-top:8px;'>Admin: Newaz56 | Viewer: milky123</div>", unsafe_allow_html=True)
 
-    col1, col2, col3 = st.columns([1, 1.2, 1])
-    with col2:
-        with st.container():
-            st.markdown("### 🔐 লগইন করুন")
-            username = st.text_input("ইউজারনেম", placeholder="admin")
-            password = st.text_input("পাসওয়ার্ড", type="password", placeholder="••••••••")
-
-            if st.button("লগইন করুন", use_container_width=True, type="primary"):
-                creds = load_creds()
-                if username in creds and creds[username]["password"] == password:
-                    st.session_state.logged_in = True
-                    st.session_state.role = creds[username]["role"]
-                    st.session_state.username = username
-                    st.rerun()
-                else:
-                    st.error("❌ ভুল ইউজারনেম বা পাসওয়ার্ড!")
-
-            st.markdown("""
-            <div style='margin-top:16px; font-size:12px; color:#888; text-align:center;'>
-                Admin: username=<b>admin</b> | Viewer: username=<b>admin</b> (ভিন্ন পাস)
-            </div>
-            """, unsafe_allow_html=True)
-
-# ─── Items Data ────────────────────────────────────────────────────────────────
-ITEMS = [
-    ("বড় কাপ", 0),
-    ("ছোট কাপ", 0),
-    ("বড় চকবার", 0),
-    ("কোন", 0),
-    ("বড় চকবার", 0),
-    ("মিনি চকবার", 0),
-    ("মালাই বার", 0),
-    ("অরেঞ্জ/লেমন", 0),
-    ("স্ট্রবেরী তেঁতুল", 0),
-    ("কোকোনাট বড়", 0),
-    ("কোকোনাট ছোট", 0),
-    ("কুলফি", 0),
-    ("২৫০ মি.লি ভ্যানিলা/চকলেট", 0),
-    ("১/২ লি. ভ্যানিলা/চকলেট", 0),
-    ("১ লি. ভ্যানিলা/চকলেট", 0),
-]
-
-ITEM_DEFAULTS = {name: {"delivery": qty, "return_": 0, "sold": 0, "price": 0, "khuchra": 0, "khuchra_price": 0}
-                 for name, qty in ITEMS}
-
-# ─── Number Input Helper ───────────────────────────────────────────────────────
-def num_input(label, key, val=0, disabled=False, min_val=0):
-    if disabled:
-        return st.number_input(label, value=float(val), key=key, disabled=True, label_visibility="collapsed", format="%g")
-    return st.number_input(label, value=float(val), key=key, min_value=float(min_val), step=1.0, label_visibility="collapsed", format="%g")
-
-# ─── Main App ──────────────────────────────────────────────────────────────────
+# ── Main app ──────────────────────────────────────────────────────────────────
 def show_app():
     is_admin = st.session_state.role == "admin"
-    readonly  = not is_admin
+    ro = not is_admin
 
-    # Top bar
-    topcol1, topcol2, topcol3 = st.columns([3, 1, 1])
-    with topcol1:
-        st.markdown(f"""
-        <div class='main-title'>🍦 ঢাকার মিল্কি আইসবার</div>
-        <div class='sub-header'>হাজী রওশন আলী পাড়া, চকরিয়া, কক্সবাজার</div>
-        """, unsafe_allow_html=True)
-    with topcol2:
-        report_date = st.date_input("তারিখ", value=date.today(), label_visibility="visible")
-    with topcol3:
+    # ── Top header row ──────────────────────────────────────────────────────
+    h1, h2, h3, h4 = st.columns([3.2, 1.1, 0.7, 0.7])
+    with h1:
+        st.markdown("<div class='ttl'>🍦 ঢাকার মিল্কী আইস বার</div><div class='sub'>হাজী রওশন আলী পাড়া, চকরিয়া, কক্সবাজার</div>", unsafe_allow_html=True)
+    with h2:
+        sel_date = st.date_input("তারিখ", value=date.today(), key="rpt_date")
+        formatted_date = fmt_date(sel_date)
+    with h3:
         st.markdown("<br>", unsafe_allow_html=True)
         if not is_admin:
-            st.markdown("<span class='viewer-badge'>👁️ ভিউয়ার মোড</span>", unsafe_allow_html=True)
+            st.markdown("<span class='vbg'>👁 ভিউয়ার</span>", unsafe_allow_html=True)
         if st.button("🚪 লগআউট", use_container_width=True):
             st.session_state.logged_in = False
-            st.session_state.role = None
             st.rerun()
+    with h4:
+        st.markdown("<br>", unsafe_allow_html=True)
+        st.markdown("<button class='print-btn' onclick='window.print()'>🖨️ প্রিন্ট</button>", unsafe_allow_html=True)
 
-    # Name and Date row
-    name_col, date_col = st.columns([2, 1])
-    with name_col:
-        name_val = st.text_input("নামঃ", placeholder="সেলসম্যানের নাম লিখুন", disabled=readonly, key="salesman_name")
+    # salesman
+    n1, n2 = st.columns([2,2])
+    with n1:
+        ik("sname","")
+        st.text_input("নামঃ", key="sname", disabled=ro, placeholder="সেলসম্যানের নাম")
 
-    st.markdown("---")
+    st.markdown("<hr style='margin:6px 0 10px;'>", unsafe_allow_html=True)
 
-    # ─── Table Header ─────────────────────────────────────────────────────────
-    hcols = st.columns([0.4, 2.2, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9])
-    headers = ["নং", "আইটেম", "ডেলিভারি", "রিটার্ন", "বিক্রি", "খুচরা", "খুচরার দর", "দর", "মোট"]
-    for col, h in zip(hcols, headers):
-        col.markdown(f"<div class='section-header'>{h}</div>", unsafe_allow_html=True)
+    # ── Table ───────────────────────────────────────────────────────────────
+    W = [0.33,2.0,0.82,0.82,0.72,0.82,0.82,0.82,0.88]
+    hc = st.columns(W)
+    for col,h in zip(hc,["নং","আইটেম","ডেলিভারি","রিটার্ন","বিক্রি","খুচরা","খুচরার দর","দর","মোট"]):
+        col.markdown(f"<div class='hdr'>{h}</div>", unsafe_allow_html=True)
 
-    # ─── Item Rows ────────────────────────────────────────────────────────────
-    grand_total = 0
-    row_data = []
+    grand_total = sum_del = sum_ret = sum_sold = sum_khu = 0.0
+    rows_data = []
 
-    for idx, (item_name, default_qty) in enumerate(ITEMS):
-        bg = "#ffffff" if idx % 2 == 0 else "#f0f7f3"
-        cols = st.columns([0.4, 2.2, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9])
+    for i, name in enumerate(ITEMS):
+        for k in [f"d{i}",f"r{i}",f"k{i}",f"kp{i}",f"p{i}"]: ik(k)
+        d  = en(st.session_state[f"d{i}"])
+        r  = en(st.session_state[f"r{i}"])
+        k  = en(st.session_state[f"k{i}"])
+        kp = en(st.session_state[f"kp{i}"])
+        p  = en(st.session_state[f"p{i}"])
+        sold  = max(0.0, d - r)
+        total = sold*p + k*kp
+        grand_total += total; sum_del+=d; sum_ret+=r; sum_sold+=sold; sum_khu+=k
+        rows_data.append((name, d, r, sold, k, kp, p, total))
 
-        cols[0].markdown(f"<div style='text-align:center;padding:8px 0;color:#555;font-size:13px;'>{idx+1}</div>", unsafe_allow_html=True)
-        cols[1].markdown(f"<div style='padding:8px 4px;font-weight:600;color:#1a4a2e;'>{item_name}</div>", unsafe_allow_html=True)
+        rc = st.columns(W)
+        rc[0].markdown(f"<div class='nidx'>{i+1}</div>", unsafe_allow_html=True)
+        rc[1].markdown(f"<div class='itnm'>{name}</div>", unsafe_allow_html=True)
+        ti(rc[2],f"d{i}",ro); ti(rc[3],f"r{i}",ro)
+        rc[4].markdown(f"<div class='ro'>{bn(sold)}</div>", unsafe_allow_html=True)
+        ti(rc[5],f"k{i}",ro); ti(rc[6],f"kp{i}",ro); ti(rc[7],f"p{i}",ro)
+        rc[8].markdown(f"<div class='rog'>{bn(total)}</div>", unsafe_allow_html=True)
 
-        delivery    = cols[2].number_input("d", key=f"del_{idx}", value=float(default_qty), min_value=0.0, step=1.0, label_visibility="collapsed", disabled=readonly, format="%g")
-        return_     = cols[3].number_input("r", key=f"ret_{idx}", value=0.0, min_value=0.0, step=1.0, label_visibility="collapsed", disabled=readonly, format="%g")
+    # totals row
+    sc = st.columns(W)
+    for col,val,lbl in zip(sc,
+        [None,None,sum_del,sum_ret,sum_sold,sum_khu,None,None,grand_total],
+        ["মোট","―","","","","","―","―",""]):
+        if val is None:
+            col.markdown(f"<div class='smr'>{lbl}</div>", unsafe_allow_html=True)
+        elif col == sc[8]:
+            col.markdown(f"<div class='smro'>{bn(val)} ৳</div>", unsafe_allow_html=True)
+        else:
+            col.markdown(f"<div class='smr'>{bn(val)}</div>", unsafe_allow_html=True)
 
-        # বিক্রি = ডেলিভারি - রিটার্ন (auto)
-        sold = delivery - return_
-        cols[4].markdown(f"<div class='readonly-val'>{int(sold) if sold == int(sold) else sold}</div>", unsafe_allow_html=True)
+    st.markdown("<hr style='margin:12px 0;'>", unsafe_allow_html=True)
 
-        khuchra      = cols[5].number_input("kh", key=f"khu_{idx}", value=0.0, min_value=0.0, step=1.0, label_visibility="collapsed", disabled=readonly, format="%g")
-        khuchra_price= cols[6].number_input("khp", key=f"khup_{idx}", value=0.0, min_value=0.0, step=1.0, label_visibility="collapsed", disabled=readonly, format="%g")
-        price        = cols[7].number_input("p", key=f"pri_{idx}", value=0.0, min_value=0.0, step=1.0, label_visibility="collapsed", disabled=readonly, format="%g")
+    # ── Damage + Summary ─────────────────────────────────────────────────────
+    lc, _, rc2 = st.columns([1.4, 0.08, 1.1])
+    damage_rows_data = []
 
-        total = sold * price + khuchra * khuchra_price
-        grand_total += total
-        row_data.append({"item": item_name, "delivery": delivery, "return": return_, "sold": sold, "khuchra": khuchra, "khuchra_price": khuchra_price, "price": price, "total": total})
+    with lc:
+        st.markdown("<div class='hdro'>💥 ড্যামেজ বিস্তারিত</div>", unsafe_allow_html=True)
+        DW = [2.0,0.9,0.9,0.9]
+        dh = st.columns(DW)
+        for col,h in zip(dh,["নাম","সংখ্যা","দর","মোট"]):
+            col.markdown(f"<div class='hdro'>{h}</div>", unsafe_allow_html=True)
+        damage_total = 0.0
+        for i in range(6):
+            ik(f"dn{i}",""); ik(f"dq{i}"); ik(f"dp{i}")
+            dq=en(st.session_state[f"dq{i}"]); dp=en(st.session_state[f"dp{i}"])
+            dsub=dq*dp; damage_total+=dsub
+            damage_rows_data.append((st.session_state[f"dn{i}"],dq,dp,dsub))
+            dc=st.columns(DW)
+            with dc[0]: st.text_input("_",key=f"dn{i}",disabled=ro,label_visibility="collapsed",placeholder=f"আইটেম {i+1}")
+            ti(dc[1],f"dq{i}",ro); ti(dc[2],f"dp{i}",ro)
+            dc[3].markdown(f"<div class='rog'>{bn(dsub)}</div>", unsafe_allow_html=True)
+        ds=st.columns(DW)
+        for col,t in zip(ds,["মোট ড্যামেজ","―","―",f"{bn(damage_total)} ৳"]):
+            col.markdown(f"<div class='smro'>{t}</div>", unsafe_allow_html=True)
 
-        cols[8].markdown(f"<div class='readonly-val'>{int(total) if total == int(total) else total}</div>", unsafe_allow_html=True)
+    with rc2:
+        st.markdown("<div class='hdr'>📊 হিসাব সারাংশ</div>", unsafe_allow_html=True)
+        st.markdown("<br>", unsafe_allow_html=True)
+        def sir(label, key):
+            r1,r2=st.columns([1.3,1])
+            r1.markdown(f"<div style='padding:7px 0;font-weight:600;color:#333;font-size:14px;'>{label}</div>", unsafe_allow_html=True)
+            ik(key)
+            with r2: st.text_input("_",key=key,disabled=ro,label_visibility="collapsed")
+            return en(st.session_state[key])
+        toll=sir("(-) টোল","toll"); joma=sir("জমা","joma")
+        gross=grand_total-damage_total-toll; commission=round(gross*0.10,2)
+        net=gross-commission; baki=net-joma
+        def sline(label,val,color,bold=False):
+            fw="800" if bold else "600"; fs="17px" if bold else "14px"
+            bg="#f0fff4" if bold else "transparent"
+            st.markdown(f"""<div class='sline' style='background:{bg};border-radius:4px;'>
+                <span style='font-weight:{fw};font-size:{fs};color:#333;'>{label}</span>
+                <span style='font-weight:{fw};font-size:{fs};color:{color};'>{bn(val)} ৳</span>
+            </div>""", unsafe_allow_html=True)
+        sline("মোট বিক্রি",grand_total,"#1a6b3a")
+        sline("(-) ড্যামেজ",damage_total,"#c0392b")
+        sline("(-) টোল",toll,"#c0392b")
+        sline("গ্রস",gross,"#1a6b3a",bold=True)
+        sline("(-) কমিশন (১০%)",commission,"#c0392b")
+        sline("নেট মোট",net,"#c8860a",bold=True)
+        sline("জমা",joma,"#1a6b3a")
+        sline("বাকি",baki,"#c0392b" if baki>0 else "#1a6b3a",bold=True)
 
-    st.markdown("---")
-
-    # ─── Bottom Section: Damage + Summary ────────────────────────────────────
-    left_col, mid_col, right_col = st.columns([1.2, 0.1, 1.2])
-
-    with left_col:
-        st.markdown("<div class='damage-header'>💥 ড্যামেজ বিস্তারিত</div>", unsafe_allow_html=True)
-        dam_headers = st.columns([1.8, 1, 1, 1])
-        for col, h in zip(dam_headers, ["নাম", "সংখ্যা", "দর", "মোট"]):
-            col.markdown(f"<div class='section-header' style='background:#c8860a;'>{h}</div>", unsafe_allow_html=True)
-
-        damage_total = 0
-        damage_rows = 5
-        for i in range(damage_rows):
-            dcols = st.columns([1.8, 1, 1, 1])
-            dam_name  = dcols[0].text_input("n", key=f"dam_name_{i}", label_visibility="collapsed", disabled=readonly, placeholder=f"আইটেম {i+1}")
-            dam_qty   = dcols[1].number_input("q", key=f"dam_qty_{i}", value=0.0, min_value=0.0, step=1.0, label_visibility="collapsed", disabled=readonly, format="%g")
-            dam_price = dcols[2].number_input("p", key=f"dam_price_{i}", value=0.0, min_value=0.0, step=1.0, label_visibility="collapsed", disabled=readonly, format="%g")
-            dam_sub   = dam_qty * dam_price
-            damage_total += dam_sub
-            dcols[3].markdown(f"<div class='readonly-val'>{int(dam_sub) if dam_sub == int(dam_sub) else dam_sub}</div>", unsafe_allow_html=True)
-
-        st.markdown(f"<div style='text-align:right; font-weight:700; color:#c8860a; padding:6px 4px;'>মোট ড্যামেজ: {int(damage_total) if damage_total == int(damage_total) else damage_total} ৳</div>", unsafe_allow_html=True)
-
-    with right_col:
-        st.markdown("<div class='section-header'>📊 হিসাব সারাংশ</div>", unsafe_allow_html=True)
-
-        toll = st.number_input("টোল", value=0.0, min_value=0.0, step=1.0, key="toll_val", label_visibility="visible", disabled=readonly, format="%g")
-
-        gross      = grand_total - damage_total - toll
-        commission = round(gross * 0.10, 2)
-        net        = gross - commission
-        joma       = st.number_input("জমা", value=0.0, min_value=0.0, step=1.0, key="joma_val", label_visibility="visible", disabled=readonly, format="%g")
-        baki       = net - joma
-
-        summary_items = [
-            ("মোট বিক্রি", grand_total, "#1a6b3a"),
-            ("(-) ড্যামেজ", damage_total, "#c0392b"),
-            ("(-) টোল",    toll,          "#c0392b"),
-            ("গ্রস",       gross,         "#1a6b3a"),
-            ("(-) কমিশন (১০%)", commission, "#c0392b"),
-            ("নেট মোট",   net,           "#c8860a"),
-            ("জমা",        joma,          "#1a6b3a"),
-            ("বাকি",       baki,          "#c0392b" if baki > 0 else "#1a6b3a"),
-        ]
-
-        for label, val, color in summary_items:
-            val_disp = int(val) if val == int(val) else round(val, 2)
-            bold = "font-weight:800; font-size:17px;" if label in ("নেট মোট", "বাকি", "গ্রস") else ""
-            st.markdown(f"""
-            <div style='display:flex; justify-content:space-between; padding:7px 10px;
-                        border-bottom:1px dashed #b2d8c0; {bold}'>
-                <span style='color:#333;'>{label}</span>
-                <span style='color:{color};'>{val_disp} ৳</span>
-            </div>
-            """, unsafe_allow_html=True)
-
-    # ─── Admin: Change Password ────────────────────────────────────────────────
+    # ── Password ──────────────────────────────────────────────────────────
     if is_admin:
-        st.markdown("---")
+        st.markdown("<hr style='margin:14px 0;'>", unsafe_allow_html=True)
         with st.expander("🔑 পাসওয়ার্ড পরিবর্তন করুন"):
-            pc1, pc2, pc3 = st.columns(3)
-            with pc1:
-                target_user = st.selectbox("কোন ইউজার?", ["admin (admin)", "viewer (admin)"],
-                                           help="admin = এডমিন অ্যাকাউন্ট, viewer = ভিউয়ার অ্যাকাউন্ট")
-            with pc2:
-                new_pass = st.text_input("নতুন পাসওয়ার্ড", type="password", key="new_pass")
-            with pc3:
-                confirm_pass = st.text_input("নিশ্চিত করুন", type="password", key="confirm_pass")
+            p1,p2,p3=st.columns(3)
+            with p1: tgt=st.selectbox("ইউজার",["এডমিন (admin)","ভিউয়ার (viewer)"])
+            with p2: np=st.text_input("নতুন পাসওয়ার্ড",type="password",key="np")
+            with p3: cp=st.text_input("নিশ্চিত করুন",type="password",key="cp")
+            if st.button("পরিবর্তন করুন",type="primary"):
+                if np and np==cp:
+                    creds=load_creds(); ukey="admin" if "admin" in tgt else "viewer"
+                    creds.setdefault(ukey,{"role":ukey})["password"]=np
+                    save_creds(creds); st.success("✅ পাসওয়ার্ড পরিবর্তন হয়েছে!")
+                elif np!=cp: st.error("❌ পাসওয়ার্ড মিলছে না!")
+                else: st.error("❌ নতুন পাসওয়ার্ড দিন!")
 
-            if st.button("পাসওয়ার্ড পরিবর্তন করুন", type="primary"):
-                if new_pass and new_pass == confirm_pass:
-                    creds = load_creds()
-                    ukey = "admin" if "admin (admin)" in target_user else "viewer"
-                    if ukey not in creds:
-                        creds[ukey] = {"password": new_pass, "role": "admin" if ukey == "admin" else "viewer"}
-                    else:
-                        creds[ukey]["password"] = new_pass
-                    save_creds(creds)
-                    st.success("✅ পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে!")
-                elif new_pass != confirm_pass:
-                    st.error("❌ পাসওয়ার্ড মিলছে না!")
-                else:
-                    st.error("❌ পাসওয়ার্ড দিন!")
+    # ── Hidden Print Area ────────────────────────────────────────────────────
+    salesman_name = st.session_state.get("sname","")
 
-# ─── Router ────────────────────────────────────────────────────────────────────
+    # Build damage table rows html
+    dmg_rows_html = ""
+    for i,(dname,dq,dp,dsub) in enumerate(damage_rows_data):
+        if dname or dq or dp:
+            alt = ' class="alt-row"' if i%2==0 else ""
+            dmg_rows_html += f'<tr{alt}><td class="left">{dname}</td><td>{bn(dq)}</td><td>{bn(dp)}</td><td>{bn(dsub)}</td></tr>'
+    dmg_rows_html += f'<tr class="gold-row"><td>মোট ড্যামেজ</td><td>—</td><td>—</td><td>{bn(damage_total)} ৳</td></tr>'
+
+    # Build item table rows html
+    item_rows_html = ""
+    for i,(name,d,r,sold,k,kp,p,total) in enumerate(rows_data):
+        alt = ' class="alt-row"' if i%2==0 else ""
+        item_rows_html += f'<tr{alt}><td>{i+1}</td><td class="left">{name}</td><td>{bn(d)}</td><td>{bn(r)}</td><td>{bn(sold)}</td><td>{bn(k)}</td><td>{bn(kp)}</td><td>{bn(p)}</td><td>{bn(total)}</td></tr>'
+    item_rows_html += f'''<tr class="sum-row">
+        <td>মোট</td><td>—</td><td>{bn(sum_del)}</td><td>{bn(sum_ret)}</td>
+        <td>{bn(sum_sold)}</td><td>{bn(sum_khu)}</td><td>—</td><td>—</td><td>{bn(grand_total)} ৳</td>
+    </tr>'''
+
+    def prow(label, val, color_cls, bold=False):
+        fw = ' style="font-weight:800;font-size:10pt;"' if bold else ''
+        bold_cls = " bold" if bold else ""
+        return f'<div class="srow{bold_cls}"><span{fw}>{label}</span><span class="{color_cls}"{fw}>{bn(val)} ৳</span></div>'
+
+    summary_html = (
+        prow("মোট বিক্রি", grand_total, "grn") +
+        prow("(-) ড্যামেজ", damage_total, "red") +
+        prow("(-) টোল", toll, "red") +
+        prow("গ্রস", gross, "grn", bold=True) +
+        prow("(-) কমিশন (১০%)", commission, "red") +
+        prow("নেট মোট", net, "gld", bold=True) +
+        prow("জমা", joma, "grn") +
+        prow("বাকি", baki, "red" if baki>0 else "grn", bold=True)
+    )
+
+    print_html = f"""
+<div id="print-area">
+  <div class="ph">
+    <div class="ph-title">🍦 ঢাকার মিল্কী আইস বার</div>
+    <div class="ph-addr">হাজী রওশন আলী পাড়া, চকরিয়া, কক্সবাজার</div>
+  </div>
+  <div class="ph-meta">
+    <span><strong>নামঃ</strong> {salesman_name}</span>
+    <span><strong>তারিখঃ</strong> {formatted_date}</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:4%">নং</th>
+        <th style="width:18%;text-align:left">আইটেম</th>
+        <th style="width:9%">ডেলিভারি</th>
+        <th style="width:9%">রিটার্ন</th>
+        <th style="width:8%">বিক্রি</th>
+        <th style="width:9%">খুচরা</th>
+        <th style="width:10%">খুচরার দর</th>
+        <th style="width:9%">দর</th>
+        <th style="width:10%">মোট</th>
+      </tr>
+    </thead>
+    <tbody>{item_rows_html}</tbody>
+  </table>
+
+  <div class="bottom-wrap">
+    <div class="dmg-box">
+      <div class="box-title">💥 ড্যামেজ বিস্তারিত</div>
+      <table>
+        <thead><tr><th style="text-align:left">নাম</th><th>সংখ্যা</th><th>দর</th><th>মোট</th></tr></thead>
+        <tbody>{dmg_rows_html}</tbody>
+      </table>
+    </div>
+    <div class="sum-box">
+      <div class="box-title">📊 হিসাব সারাংশ</div>
+      {summary_html}
+    </div>
+  </div>
+</div>
+"""
+    st.markdown(print_html, unsafe_allow_html=True)
+
+# ── Router ────────────────────────────────────────────────────────────────────
 if not st.session_state.logged_in:
     show_login()
 else:
