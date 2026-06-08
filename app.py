@@ -224,7 +224,7 @@ def show_login():
     <div style='text-align:center; margin-top:30px;'>
         <div style='font-size:48px;'>🍦</div>
         <h2 style='color:#1a6b3a; font-family:Noto Serif Bengali,serif;'>ঢাকার মিল্কি আইসবার</h2>
-        <p style='color:#666;'>দৈনিক বিক্রয় ব্যবস্থাপনা সিস্টেম</p>
+        <p style='color:#666;'>হাজী রওশন আলী পাড়া, চকরিয়া, কক্সবাজার</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -253,17 +253,21 @@ def show_login():
 
 # ─── Items Data ────────────────────────────────────────────────────────────────
 ITEMS = [
-    ("রড কাশ",     10),
-    ("লেড কাশ",    15),
-    ("কাটন বল",     0),
-    ("রড চকবার",    3),
-    ("মিনি চকবার", 20),
-    ("মালাই",       10),
-    ("তুলতুলি",     0),
-    ("আরেঞ্জ(৫৳)", 0),
-    ("স্ট্রবেরি/তেঁতুল", 80),
-    ("লাভকনফর্ট বার", 10),
-    ("১/২ লিটার",   6),
+    ("বড় কাপ", 0),
+    ("ছোট কাপ", 0),
+    ("বড় চকবার", 0),
+    ("কোন", 0),
+    ("বড় চকবার", 0),
+    ("মিনি চকবার", 0),
+    ("মালাই বার", 0),
+    ("অরেঞ্জ/লেমন", 0),
+    ("স্ট্রবেরী তেঁতুল", 0),
+    ("কোকোনাট বড়", 0),
+    ("কোকোনাট ছোট", 0),
+    ("কুলফি", 0),
+    ("২৫০ মি.লি ভ্যানিলা/চকলেট", 0),
+    ("১/২ লি. ভ্যানিলা/চকলেট", 0),
+    ("১ লি. ভ্যানিলা/চকলেট", 0),
 ]
 
 ITEM_DEFAULTS = {name: {"delivery": qty, "return_": 0, "sold": 0, "price": 0, "khuchra": 0, "khuchra_price": 0}
@@ -285,7 +289,7 @@ def show_app():
     with topcol1:
         st.markdown(f"""
         <div class='main-title'>🍦 ঢাকার মিল্কি আইসবার</div>
-        <div class='sub-header'>হাজী হাশেম আলী গাড়া, রেলস্টেশনের পাশে, ঢাকাইয়া, কক্সবাজার</div>
+        <div class='sub-header'>হাজী রওশন আলী পাড়া, চকরিয়া, কক্সবাজার</div>
         """, unsafe_allow_html=True)
     with topcol2:
         report_date = st.date_input("তারিখ", value=date.today(), label_visibility="visible")
